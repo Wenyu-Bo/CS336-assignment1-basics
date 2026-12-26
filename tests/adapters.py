@@ -117,8 +117,8 @@ def run_scaled_dot_product_attention(
     Returns:
         Float[Tensor, " ... queries d_v"]: Output of SDPA
     """
-    from cs336_basics.attention import attention
-    return attention(Q,K,V,mask)
+    from cs336_basics.attention import scaled_dot_product_attention
+    return scaled_dot_product_attention(Q,K,V,mask)
 
 
 def run_multihead_self_attention(
@@ -152,7 +152,15 @@ def run_multihead_self_attention(
         Float[Tensor, " ... sequence_length d_model"]: Tensor with the output of running your optimized, batched multi-headed attention
         implementation with the given QKV projection weights and input features.
     """
-    raise NotImplementedError
+    from cs336_basics.attention import MultiheadSelfAttention
+    mha = MultiheadSelfAttention(d_model=d_model, nums_heads=num_heads)
+    mha.load_state_dict({
+        "WQ.weight": q_proj_weight,
+        "WK.weight": k_proj_weight,
+        "WV.weight": v_proj_weight,
+        "WO.weight": o_proj_weight,
+    })
+    return mha.forward(in_features)
 
 
 def run_multihead_self_attention_with_rope(
@@ -192,7 +200,15 @@ def run_multihead_self_attention_with_rope(
         Float[Tensor, " ... sequence_length d_model"]: Tensor with the output of running your optimized, batched multi-headed attention
         implementation with the given QKV projection weights and input features.
     """
-    raise NotImplementedError
+    from cs336_basics.attention import MultiheadSelfAttention
+    mha = MultiheadSelfAttention(d_model=d_model, nums_heads=num_heads, theta=theta, max_seq_len=max_seq_len)
+    mha.load_state_dict({
+        "WQ.weight": q_proj_weight,
+        "WK.weight": k_proj_weight,
+        "WV.weight": v_proj_weight,
+        "WO.weight": o_proj_weight,
+    })
+    return mha.forward(in_features, token_positions)
 
 
 def run_rope(
