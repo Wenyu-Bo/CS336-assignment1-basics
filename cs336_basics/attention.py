@@ -37,11 +37,11 @@ class MultiheadSelfAttention(torch.nn.Module):
         super().__init__()
         self.d_k = self.d_v = d_model // nums_heads
 
-        self.WQ = Linear(d_model, d_model, device=device, dtype=dtype)
-        self.WK = Linear(d_model, d_model, device=device, dtype=dtype)
-        self.WV = Linear(d_model, d_model, device=device, dtype=dtype)
+        self.q_proj = Linear(d_model, d_model, device=device, dtype=dtype)
+        self.k_proj = Linear(d_model, d_model, device=device, dtype=dtype)
+        self.v_proj = Linear(d_model, d_model, device=device, dtype=dtype)
 
-        self.WO = Linear(d_model, d_model, device=device, dtype=dtype)
+        self.output_proj = Linear(d_model, d_model, device=device, dtype=dtype)
 
         if theta and max_seq_len:
             self.rope = RotaryPositionalEmbedding(theta, d_k=self.d_k, max_seq_len=max_seq_len, device=device)
@@ -55,9 +55,9 @@ class MultiheadSelfAttention(torch.nn.Module):
         token_positions: Int[Tensor, " ... sequence_length"] | None = None
     ) -> Float[Tensor, " ... sequence_length d_model"]:
     
-        Q = self.WQ(x)
-        K = self.WK(x)
-        V = self.WV(x)
+        Q = self.q_proj(x)
+        K = self.k_proj(x)
+        V = self.v_proj(x)
 
         Q = rearrange(Q, "... seq_len (h d_k) -> ... h seq_len d_k", d_k = self.d_k)
         K = rearrange(K, "... seq_len (h d_k) -> ... h seq_len d_k", d_k = self.d_k)
@@ -80,4 +80,4 @@ class MultiheadSelfAttention(torch.nn.Module):
 
         Attention = rearrange(Attention, "... h seq_len d_v -> ... seq_len (h d_v)")
 
-        return self.WO(Attention)
+        return self.output_proj(Attention)
