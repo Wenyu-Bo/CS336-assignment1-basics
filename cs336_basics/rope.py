@@ -2,9 +2,18 @@ import torch
 import math
 from einops import einsum
 from torch import nn
+from jaxtyping import Bool, Float, Int
+from torch import Tensor
 
 class  RotaryPositionalEmbedding(torch.nn.Module):
-    def __init__(self, theta: float, d_k: int, max_seq_len: int, device=None):
+    def __init__(
+        self, 
+        theta: float, 
+        d_k: int, 
+        max_seq_len: int, 
+        device: torch.device | None = None
+    ):
+
         super().__init__()
 
         i = torch.arange(max_seq_len, device = device)
@@ -16,7 +25,12 @@ class  RotaryPositionalEmbedding(torch.nn.Module):
         self.register_buffer("cos", theta_i_k.cos(), persistent = False)
         self.register_buffer("sin", theta_i_k.sin(), persistent = False)
 
-    def forward(self, x: torch.Tensor, token_positions: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self, 
+        x: Float[Tensor, " ... sequence_length d_k"],
+        token_positions: Int[Tensor, " ... sequence_length"]
+    ) -> Float[Tensor, " ... sequence_length d_k"]:
+
         COS = self.cos[token_positions]
         SIN = self.sin[token_positions]
 
