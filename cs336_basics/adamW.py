@@ -38,3 +38,42 @@ class AdamW(torch.optim.Optimizer):
                 state["v"] = v
                 state["t"] = t + 1
         return loss
+
+def learning_rate_schedule(
+    it: int,
+    max_learning_rate: float,
+    min_learning_rate: float,
+    warmup_iters: int,
+    cosine_cycle_iters: int,
+):
+    if it < warmup_iters:
+        return it / warmup_iters * max_learning_rate
+    elif it <= cosine_cycle_iters:
+        return min_learning_rate + (
+            0.5 * (1 + math.cos((it - warmup_iters)/(cosine_cycle_iters - warmup_iters) * math.pi))
+            * (max_learning_rate - min_learning_rate)
+            )
+    else:
+        return min_learning_rate
+
+
+def gradient_clipping(
+    parameters: Iterable[torch.nn.Parameter], 
+    max_l2_norm: float
+):
+    N = 0
+    params = list(parameters)
+    for p in params:
+        if p.grad is None:
+            continue
+        grad = p.grad.data
+        N += grad.norm() ** 2
+
+    N = N ** 0.5
+
+    if N > max_l2_norm:
+        for p in params:
+            if p.grad is None:
+                continue
+            grad = p.grad.data
+            p.grad.data = grad * max_l2_norm / (N + 1e-6)
